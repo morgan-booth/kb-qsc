@@ -1078,7 +1078,13 @@ function spotChosen(){ return [...document.querySelectorAll(".spotcb:checked")].
 
 function validateIntro(){
   if(!getStore()){showAlert("Please choose a store first.");return false;}
-  if(!getBy()){showAlert("Please choose who is submitting this review.");return false;}
+  if(!getBy()) fillByFromUser();
+  if(!getBy()){
+    // The name field is hidden for store managers, so open it rather than
+    // asking them to fill in a field they cannot see.
+    ["f-store","f-by"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display="block"; });
+    const sel=document.getElementById("submittedBy"); if(sel) sel.focus();
+    showAlert("Please pick your name under \u201cSubmitted by\u201d at the top.");return false;}
   if(!getType()){showAlert("Please choose an inspection type.");return false;}
   if(getType()==="Spot Check"){
     const chosen=spotChosen();
@@ -1100,6 +1106,16 @@ function passesGate(){
     if(open>0){ showAlert(`${store} has ${open} open punch-list item${open>1?"s":""} to close before a new full QSC. Clear them from the punch-list first (spot checks are still OK).`); return false; }
     return true;
   }).catch(function(){ return true; });                       // never hard-block on a network error
+}
+// Fill "Submitted by" from the name picked on the home screen. Used when the
+// field came back empty -- e.g. after "Start over" or resuming a draft saved
+// before a name was set -- since store managers never see the field.
+function fillByFromUser(){
+  const u=currentUser(), by=document.getElementById("submittedBy");
+  if(!u || !u.name || !by) return;
+  if(![...by.options].some(o=>o.value===u.name)) populateNames(getStore()||u.store||"");
+  if([...by.options].some(o=>o.value===u.name)){ by.value=u.name; onSubmittedByChange(); }
+  else { by.value="Other"; onSubmittedByChange(); document.getElementById("submittedByOther").value=u.name; }
 }
 function prefillUser(){
   const u=currentUser(); if(!u) return;
@@ -1647,7 +1663,7 @@ function applyPrefill(params){
   showStep(0);
 })();
 function doResume(){ const s=window._saved; document.getElementById("resumeBox").innerHTML=""; if(s) restoreState(s); }
-function dismissResume(){ clearProgress(); document.getElementById("resumeBox").innerHTML=""; }
+function dismissResume(){ clearProgress(); document.getElementById("resumeBox").innerHTML=""; prefillUser(); }
 function showAlert(msg,onOk,okLabel){
   const m=document.getElementById("modal");
   document.getElementById("modalMsg").textContent=msg;
