@@ -241,8 +241,12 @@ function startNew(){
     fetch('/api/openitems?store='+encodeURIComponent(CURRENT.store),{cache:'no-store'}).then(r=>r.json()).then(d=>{
       const n=(Array.isArray(d)?d:[]).filter(x=>(x.status==='open'||x.status==='overdue')&&x.itemStatus!=='blocked'&&x.itemStatus!=='ordered').length;
       if(n>0){
-        modal('<b>'+CURRENT.store+' has '+n+' open punch-list item'+(n>1?'s':'')+' to close.</b><br>These must be cleared before a new QSC — close them out, or ask corporate to clear them.',
-          [{t:'Go to punch-list',cls:'resume',fn:function(){ location.href='kb-qsc-punchlist.html?store='+encodeURIComponent(CURRENT.store); }},
+        // Open items block a new FULL QSC only. Spot checks stay open (the form
+        // enforces the full-QSC gate once the type is picked), so never stop
+        // someone here before they can choose Spot Check.
+        modal('<b>'+CURRENT.store+' has '+n+' open punch-list item'+(n>1?'s':'')+' to close.</b><br>These must be cleared before a new full QSC. Spot checks are still OK.',
+          [{t:'Start a spot check',cls:'resume',fn:function(){ closeModal(); proceedNew(); }},
+           {t:'Go to punch-list',cls:'fresh',fn:function(){ location.href='kb-qsc-punchlist.html?store='+encodeURIComponent(CURRENT.store); }},
            {t:'Cancel',cls:'cancel',fn:closeModal}]);
       } else proceedNew();
     }).catch(proceedNew);
